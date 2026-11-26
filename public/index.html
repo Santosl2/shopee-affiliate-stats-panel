@@ -112,6 +112,7 @@
   .b-COMPLETED { background: var(--ok-soft); color: var(--ok); }
   .b-PENDING { background: var(--warn-soft); color: var(--warn); }
   .b-UNPAID { background: var(--info-soft); color: var(--info); }
+  td.off, td.off b, td.off .neg { color: var(--muted); text-decoration: line-through; font-weight: 400; }
   .b-CANCELLED { background: var(--bad-soft); color: var(--bad); }
 
   .table-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 16px 18px 12px; }
@@ -281,7 +282,7 @@
 
     <section class="grid2">
       <div class="card panel">
-        <h2>Comissão por dia <small>exclui canceladas</small></h2>
+        <h2>Comissão por dia <small>só pendentes e concluídas</small></h2>
         <div class="legend"><span><i></i>Com hub (você recebe)</span><span><i class="g"></i>Sem hub</span></div>
         <svg id="chart" role="img" aria-label="Comissão líquida por dia"></svg>
       </div>
@@ -293,7 +294,7 @@
 
     <section class="card" style="margin-bottom:16px">
       <div class="table-head">
-        <h2 style="font-size:14px">Desempenho por UTM <small class="muted">clique em uma linha para filtrar as vendas · exclui canceladas</small></h2>
+        <h2 style="font-size:14px">Desempenho por UTM <small class="muted">clique em uma linha para filtrar as vendas · só pendentes e concluídas</small></h2>
       </div>
       <div class="utm-scroll">
         <table class="utm-table">
@@ -363,6 +364,7 @@
 const $ = (s) => document.querySelector(s);
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const INT = new Intl.NumberFormat('pt-BR');
+const counted = (r) => r.status === 'PENDING' || r.status === 'COMPLETED';
 const STATUS = { PENDING: 'Pendente', UNPAID: 'Não pago', COMPLETED: 'Concluído', CANCELLED: 'Cancelado' };
 const fmtDate = (ts) => new Date(ts * 1000).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -405,9 +407,9 @@ async function load(refresh = false) {
 function render() {
   const { summary: s, byStatus, byDay } = state.data;
   $('#k-sales').textContent = BRL.format(s.totalSales);
-  $('#k-sales-foot').textContent = `${INT.format(s.orders)} pedidos · ${INT.format(s.validItems)} itens válidos`;
+  $('#k-sales-foot').textContent = `${INT.format(s.orders)} pedidos · ${INT.format(s.validItems)} itens (pendentes + concluídos)`;
   $('#k-receive').textContent = BRL.format(s.netToReceive);
-  $('#k-receive-foot').innerHTML = s.hubFee ? `Sem hub: <span class="gross">${BRL.format(s.grossToReceive)}</span>` : 'Pendentes + não pagos';
+  $('#k-receive-foot').innerHTML = s.hubFee ? `Sem hub: <span class="gross">${BRL.format(s.grossToReceive)}</span>` : 'Pendentes';
   $('#k-net').textContent = BRL.format(s.netCommission);
   $('#k-net-foot').textContent = `Concluída ${BRL.format(s.netCompleted)} · a receber ${BRL.format(s.netToReceive)}`;
   $('#k-gross').textContent = BRL.format(s.grossCommission);
@@ -568,9 +570,9 @@ function renderTable() {
       <td class="num">${r.qty}</td>
       <td class="num">${BRL.format(r.amount)}${r.refundAmount ? `<div class="muted">reemb. ${BRL.format(r.refundAmount)}</div>` : ''}</td>
       <td class="num">${esc(r.commissionRate)}${parseFloat(r.sellerCommissionRate) ? `<div class="muted">+${esc(r.sellerCommissionRate)} vend.</div>` : ''}</td>
-      <td class="num">${BRL.format(r.commission)}</td>
-      <td class="num">${r.hubFee ? `<span class="neg">−${BRL.format(r.hubFee)}</span><div class="muted" title="${esc(r.hubName)}">${esc(r.hubFeeRate)}</div>` : '<span class="muted">—</span>'}</td>
-      <td class="num"><b>${BRL.format(r.netCommission)}</b></td>
+      <td class="num${counted(r) ? '' : ' off'}">${BRL.format(r.commission)}</td>
+      <td class="num${counted(r) ? '' : ' off'}">${r.hubFee ? `<span class="neg">−${BRL.format(r.hubFee)}</span><div class="muted" title="${esc(r.hubName)}">${esc(r.hubFeeRate)}</div>` : '<span class="muted">—</span>'}</td>
+      <td class="num${counted(r) ? '' : ' off'}" ${counted(r) ? '' : 'title="Não entra nas somas (só pendentes e concluídas contam)"'}><b>${BRL.format(r.netCommission)}</b></td>
     </tr>`).join('') : '<tr><td colspan="10" class="empty">Nenhuma venda encontrada.</td></tr>';
 
   $('#page-info').textContent = `Página ${state.page + 1} de ${pages}`;

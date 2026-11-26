@@ -106,6 +106,8 @@ function loadDemoNodes(startTs, endTs) {
 
 const num = (v) => Number.parseFloat(v) || 0;
 const round = (v) => Math.round(v * 100) / 100;
+// Só entram nas somas os itens pendentes ou concluídos (não pagos e cancelados ficam de fora)
+const COUNTED = new Set(['PENDING', 'COMPLETED']);
 
 function buildReport(nodes) {
   const sales = [];
@@ -171,7 +173,7 @@ function buildReport(nodes) {
         s.commission += commission;
         s.netCommission += net;
 
-        if (status !== 'CANCELLED') {
+        if (COUNTED.has(status)) {
           const day = new Date((n.purchaseTime - 3 * 3600) * 1000).toISOString().slice(0, 10); // BRT
           const d = (byDay[day] ||= { amount: 0, commission: 0, netCommission: 0, items: 0 });
           d.amount += amount;
@@ -209,9 +211,9 @@ function buildReport(nodes) {
     d.netCommission = round(d.netCommission);
   }
 
-  const valid = sales.filter((s) => s.status !== 'CANCELLED');
+  const valid = sales.filter((s) => COUNTED.has(s.status));
   const sum = (arr, k) => round(arr.reduce((a, s) => a + s[k], 0));
-  const toReceive = valid.filter((s) => s.status !== 'COMPLETED');
+  const toReceive = valid.filter((s) => s.status === 'PENDING');
   const completed = valid.filter((s) => s.status === 'COMPLETED');
 
   sales.sort((a, b) => b.purchaseTime - a.purchaseTime);
@@ -219,10 +221,12 @@ function buildReport(nodes) {
   return {
     summary: {
       conversions: nodes.length,
-      orders: new Set(sales.map((s) => s.orderId)).size,
+      orders: new Set(valid.map((s) => s.orderId)).size,
+      allOrders: new Set(sales.map((s) => s.orderId)).size,
       items: sales.length,
       validItems: valid.length,
-      cancelledItems: sales.length - valid.length,
+      cancelledItems: sales.filter((s) => s.status === 'CANCELLED').length,
+      unpaidItems: sales.filter((s) => s.status === 'UNPAID').length,
       totalSales: sum(valid, 'amount'),
       grossCommission: sum(valid, 'commission'),
       netCommission: sum(valid, 'netCommission'),
