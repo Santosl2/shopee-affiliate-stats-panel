@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Painel de Afiliado Shopee</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f6f5f3;
+    --surface: #ffffff;
+    --surface-2: #faf9f7;
+    --border: #e7e4df;
+    --text: #1d1b19;
+    --muted: #6f6a64;
+    --accent: #ee4d2d;
+    --accent-soft: #fdece8;
+    --ok: #1f8a5b;
+    --ok-soft: #e5f4ec;
+    --warn: #b7791f;
+    --warn-soft: #fbf1df;
+    --info: #3b6fd6;
+    --info-soft: #e7eefb;
+    --bad: #b42318;
+    --bad-soft: #fbe9e7;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 2px 8px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151413;
+      --surface: #1e1c1b;
+      --surface-2: #252321;
+      --border: #34312e;
+      --text: #f1eeea;
+      --muted: #a39d96;
+      --accent: #ff6a47;
+      --accent-soft: #3a211b;
+      --ok: #4cc38a;
+      --ok-soft: #173126;
+      --warn: #e3a948;
+      --warn-soft: #33281533;
+      --info: #7aa2f7;
+      --info-soft: #1c2638;
+      --bad: #f2776a;
+      --bad-soft: #3a1d1a;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.45 Inter, system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); margin-top: 4px; font-size: 13px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  input, select, button {
+    font: inherit; color: var(--text); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; height: 36px;
+  }
+  input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button { cursor: pointer; font-weight: 500; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .6; cursor: default; }
+  .chips { display: flex; gap: 4px; }
+  .chips button { height: 32px; padding: 4px 10px; font-size: 13px; }
+  .chips button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+  .banner { padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; font-size: 13px; }
+  .banner.demo { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn); }
+  .banner.err { background: var(--bad-soft); color: var(--bad); border: 1px solid var(--bad); }
+
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .kpi { padding: 16px 18px; }
+  .kpi .label { color: var(--muted); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+  .kpi .value { font-size: 26px; font-weight: 700; margin-top: 6px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .kpi .foot { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .kpi.hl { border-color: var(--accent); }
+  .kpi.hl .value { color: var(--accent); }
+
+  .grid2 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .panel { padding: 16px 18px; min-width: 0; }
+  .panel h2 { font-size: 14px; margin: 0 0 12px; font-weight: 600; }
+  .panel h2 small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+
+  #chart { width: 100%; height: 200px; display: block; }
+  #chart .bar { fill: var(--accent); }
+  #chart .bar-gross { fill: var(--accent); opacity: .22; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin: -4px 0 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--accent); margin-right: 5px; vertical-align: -1px; }
+  .legend i.g { opacity: .22; }
+  .kpi .gross { color: var(--ok); font-weight: 600; }
+  .status-row .gross { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+  #chart .bar:hover { opacity: .8; }
+  #chart text { fill: var(--muted); font-size: 10px; }
+  #chart .grid { stroke: var(--border); }
+  .tooltip { position: fixed; pointer-events: none; background: var(--text); color: var(--bg); padding: 6px 9px; border-radius: 6px; font-size: 12px; display: none; z-index: 10; white-space: nowrap; }
+
+  .status-list { display: flex; flex-direction: column; gap: 10px; }
+  .status-row { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
+  .status-row .meta { color: var(--muted); font-size: 12px; }
+  .status-row .amt { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+  .b-COMPLETED { background: var(--ok-soft); color: var(--ok); }
+  .b-PENDING { background: var(--warn-soft); color: var(--warn); }
+  .b-UNPAID { background: var(--info-soft); color: var(--info); }
+  .b-CANCELLED { background: var(--bad-soft); color: var(--bad); }
+
+  .table-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 16px 18px 12px; }
+  .table-head h2 { margin: 0; }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px 10px; text-align: left; border-top: 1px solid var(--border); vertical-align: middle; }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; background: var(--surface-2); cursor: pointer; user-select: none; white-space: nowrap; }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  th .arrow { opacity: .5; }
+  tbody tr:hover { background: var(--surface-2); }
+  .prod { display: flex; gap: 10px; align-items: center; min-width: 220px; }
+  .prod img { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; background: var(--surface-2); flex: none; }
+  .prod .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; }
+  .prod .shop { color: var(--muted); font-size: 12px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .pager { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; border-top: 1px solid var(--border); gap: 8px; flex-wrap: wrap; }
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+  .loading { opacity: .5; pointer-events: none; transition: opacity .2s; }
+
+  .hub { padding: 16px 18px; margin-bottom: 16px; display: grid; grid-template-columns: minmax(200px, 1.1fr) repeat(3, 1fr); gap: 16px; align-items: center; }
+  .hub .who .label { color: var(--muted); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+  .hub .who .name { font-size: 18px; font-weight: 700; margin-top: 4px; }
+  .hub .who .rate { display: inline-block; margin-top: 6px; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+  .hub .stat { border-left: 1px solid var(--border); padding-left: 16px; }
+  .hub .stat .label { color: var(--muted); font-size: 12px; }
+  .hub .stat .value { font-size: 20px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .hub .stat .foot { color: var(--muted); font-size: 12px; }
+  .hub .stat.fee .value { color: var(--bad); }
+  .hub .stat.gross .value { color: var(--ok); }
+  .hub .bar { height: 8px; border-radius: 999px; background: var(--bad-soft); overflow: hidden; margin-top: 8px; }
+  .hub .bar span { display: block; height: 100%; background: var(--ok); }
+
+  .utm { display: flex; flex-wrap: wrap; gap: 4px; }
+  .utm code { font: 500 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; cursor: pointer; word-break: break-all; }
+  #rows .utm { min-width: 150px; max-width: 180px; }
+  .utm code:hover { border-color: var(--accent); color: var(--accent); }
+  .utm code i { font-style: normal; color: var(--muted); margin-right: 3px; }
+  .utm-scroll { max-height: 320px; overflow: auto; }
+  .utm-table td, .utm-table th { padding: 8px 10px; }
+  .utm-table th { cursor: default; position: sticky; top: 0; z-index: 1; }
+  .utm-table tbody tr { cursor: pointer; }
+  .utm-table tbody tr.on { background: var(--accent-soft); }
+  .neg { color: var(--bad); }
+
+  #creds-toggle .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); margin-right: 6px; vertical-align: 1px; }
+  #creds-toggle.set .dot { background: var(--ok); }
+  .creds { padding: 16px 18px; margin-bottom: 16px; }
+  .creds[hidden] { display: none; }
+  .creds h2 { font-size: 14px; margin: 0 0 4px; font-weight: 600; }
+  .creds form { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 10px 12px; align-items: end; margin-top: 12px; }
+  .creds .accts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .creds .accts button { height: 32px; padding: 4px 12px; font-size: 13px; }
+  .creds .accts button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .creds .accts button.add { border-style: dashed; color: var(--muted); }
+  #acct-switch { max-width: 200px; }
+  #acct-switch[hidden] { display: none; }
+  .creds label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 500; color: var(--muted); min-width: 0; }
+  .creds label.f input { width: 100%; }
+  .creds .pw { display: flex; gap: 6px; }
+  .creds .pw input { flex: 1; min-width: 0; }
+  .creds .actions { display: flex; gap: 8px; }
+  .creds .opts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; font-size: 13px; }
+  .creds .opts label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .creds button.link { background: none; border: 0; color: var(--bad); padding: 0 8px; font-size: 13px; }
+  .creds .actions { align-items: center; }
+  @media (max-width: 720px) { .creds form { grid-template-columns: 1fr; } }
+
+  @media (max-width: 960px) {
+    .hub { grid-template-columns: 1fr 1fr; }
+    .hub .who { grid-column: 1 / -1; }
+    .hub .stat:nth-of-type(2) { border-left: 0; padding-left: 0; }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .kpis .kpi:first-child { grid-column: 1 / -1; }
+    .grid2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .hub { grid-template-columns: 1fr; }
+    .hub .stat { border-left: 0; padding-left: 0; border-top: 1px solid var(--border); padding-top: 12px; }
+    .kpi .value { font-size: 21px; }
+    .controls input[type=date] { flex: 1; min-width: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1><span>Shopee</span> Afiliados</h1>
+      <div class="sub" id="subtitle">Vendas e comissões</div>
+    </div>
+    <div class="controls">
+      <div class="chips" id="presets">
+        <button data-days="0">Hoje</button>
+        <button data-days="7">7d</button>
+        <button data-days="30" class="on">30d</button>
+        <button data-days="90">90d</button>
+      </div>
+      <input type="date" id="start" aria-label="Data inicial" />
+      <input type="date" id="end" aria-label="Data final" />
+      <button class="primary" id="refresh">Atualizar</button>
+      <select id="acct-switch" aria-label="Conta ativa" hidden></select>
+      <button id="creds-toggle" aria-expanded="false" aria-controls="creds"><span class="dot"></span>Credenciais da API</button>
+    </div>
+  </header>
+
+  <section class="card creds" id="creds" hidden>
+    <h2>Credenciais da Open API</h2>
+    <div class="muted">Pegue o App ID e o Secret em <a href="https://affiliate.shopee.com.br/open_api" target="_blank" rel="noopener">affiliate.shopee.com.br/open_api</a>. Elas ficam só neste navegador e são enviadas apenas ao servidor local.</div>
+    <div class="accts" id="accts" role="tablist" aria-label="Contas salvas"></div>
+    <form id="creds-form" autocomplete="off">
+      <label class="f">Nome da conta
+        <input id="c-name" placeholder="ex.: Loja principal" spellcheck="false" />
+      </label>
+      <label class="f">App ID
+        <input id="c-app" inputmode="numeric" placeholder="ex.: 12345678901" spellcheck="false" />
+      </label>
+      <label class="f">Secret
+        <span class="pw">
+          <input id="c-secret" type="password" placeholder="Secret da API" spellcheck="false" />
+          <button type="button" id="c-show" aria-label="Mostrar secret">Mostrar</button>
+        </span>
+      </label>
+      <div class="opts">
+        <span class="muted" id="c-hint">As contas ficam salvas no localStorage deste navegador.</span>
+        <span class="actions">
+          <button type="button" class="link" id="c-delete">Excluir esta conta</button>
+          <button type="submit" class="primary">Salvar e usar</button>
+        </span>
+      </div>
+    </form>
+  </section>
+
+  <div id="banner"></div>
+
+  <main id="main">
+    <section class="kpis">
+      <div class="card kpi">
+        <div class="label">Total de vendas</div>
+        <div class="value" id="k-sales">—</div>
+        <div class="foot" id="k-sales-foot">&nbsp;</div>
+      </div>
+      <div class="card kpi hl">
+        <div class="label">A receber (com hub)</div>
+        <div class="value" id="k-receive">—</div>
+        <div class="foot" id="k-receive-foot">&nbsp;</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">Comissão total (com hub)</div>
+        <div class="value" id="k-net">—</div>
+        <div class="foot" id="k-net-foot">&nbsp;</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">Comissão total sem hub</div>
+        <div class="value" id="k-gross">—</div>
+        <div class="foot" id="k-gross-foot">&nbsp;</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">Cliques convertidos</div>
+        <div class="value" id="k-clicks">—</div>
+        <div class="foot" id="k-clicks-foot">&nbsp;</div>
+      </div>
+    </section>
+
+    <section class="card hub" id="hub"></section>
+
+    <section class="grid2">
+      <div class="card panel">
+        <h2>Comissão por dia <small>exclui canceladas</small></h2>
+        <div class="legend"><span><i></i>Com hub (você recebe)</span><span><i class="g"></i>Sem hub</span></div>
+        <svg id="chart" role="img" aria-label="Comissão líquida por dia"></svg>
+      </div>
+      <div class="card panel">
+        <h2>Por status</h2>
+        <div class="status-list" id="status-list"></div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom:16px">
+      <div class="table-head">
+        <h2 style="font-size:14px">Desempenho por UTM <small class="muted">clique em uma linha para filtrar as vendas · exclui canceladas</small></h2>
+      </div>
+      <div class="utm-scroll">
+        <table class="utm-table">
+          <thead><tr>
+            <th>UTM (sub_ids)</th>
+            <th class="num">Pedidos</th>
+            <th class="num">Vendas</th>
+            <th class="num">Sem hub</th>
+            <th class="num">Taxa hub</th>
+            <th class="num">Você recebe</th>
+          </tr></thead>
+          <tbody id="utm-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="table-head">
+        <h2 style="font-size:14px">Vendas <small class="muted" id="count"></small></h2>
+        <div class="controls">
+          <input type="search" id="q" placeholder="Buscar produto, loja, pedido, sub_id…" style="width:260px;max-width:100%" />
+          <select id="f-status">
+            <option value="">Todos os status</option>
+            <option value="PENDING">Pendente</option>
+            <option value="UNPAID">Não pago</option>
+            <option value="COMPLETED">Concluído</option>
+            <option value="CANCELLED">Cancelado</option>
+          </select>
+          <button id="csv">Exportar CSV</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="purchaseTime">Data <span class="arrow"></span></th>
+              <th data-sort="itemName">Produto <span class="arrow"></span></th>
+              <th data-sort="utmContent">UTM <span class="arrow"></span></th>
+              <th data-sort="status">Pedido / status <span class="arrow"></span></th>
+              <th data-sort="qty" class="num">Qtd <span class="arrow"></span></th>
+              <th data-sort="amount" class="num">Valor <span class="arrow"></span></th>
+              <th data-sort="commissionRate" class="num">Taxa <span class="arrow"></span></th>
+              <th data-sort="commission" class="num">Sem hub <span class="arrow"></span></th>
+              <th data-sort="hubFee" class="num">Taxa hub <span class="arrow"></span></th>
+              <th data-sort="netCommission" class="num">Você recebe <span class="arrow"></span></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <span class="muted" id="page-info"></span>
+        <div class="controls">
+          <select id="page-size">
+            <option>25</option><option selected>50</option><option>100</option><option>250</option>
+          </select>
+          <button id="prev">‹ Anterior</button>
+          <button id="next">Próxima ›</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="tooltip" id="tip"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const INT = new Intl.NumberFormat('pt-BR');
+const STATUS = { PENDING: 'Pendente', UNPAID: 'Não pago', COMPLETED: 'Concluído', CANCELLED: 'Cancelado' };
+const fmtDate = (ts) => new Date(ts * 1000).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ymd = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+const state = { data: null, sort: 'purchaseTime', dir: -1, page: 0, pageSize: 50 };
+
+function setRange(days) {
+  const end = new Date();
+  const start = new Date(); start.setDate(end.getDate() - days);
+  $('#start').value = ymd(start);
+  $('#end').value = ymd(end);
+}
+
+async function load(refresh = false) {
+  const start = $('#start').value, end = $('#end').value;
+  $('#main').classList.add('loading');
+  $('#refresh').disabled = true;
+  $('#refresh').textContent = 'Carregando…';
+  $('#banner').innerHTML = '';
+  try {
+    const headers = creds.appId && creds.secret ? { 'X-Shopee-App-Id': creds.appId, 'X-Shopee-Secret': creds.secret } : {};
+    const res = await fetch(`/api/report?start=${start}&end=${end}${refresh ? '&refresh=1' : ''}`, { headers });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    state.data = data; state.page = 0;
+    if (data.demo) $('#banner').innerHTML = '<div class="banner demo">Modo demonstração: exibindo dados do <b>response.json</b>. Informe seu App ID e Secret em <b>Credenciais da API</b> para usar a API real.</div>';
+    $('#subtitle').textContent = `Atualizado em ${new Date(data.generatedAt).toLocaleString('pt-BR')}${data.cached ? ' (cache)' : ''}`;
+    render();
+  } catch (e) {
+    $('#banner').innerHTML = `<div class="banner err">${esc(e.message)}</div>`;
+  } finally {
+    $('#main').classList.remove('loading');
+    $('#refresh').disabled = false;
+    $('#refresh').textContent = 'Atualizar';
+  }
+}
+
+function render() {
+  const { summary: s, byStatus, byDay } = state.data;
+  $('#k-sales').textContent = BRL.format(s.totalSales);
+  $('#k-sales-foot').textContent = `${INT.format(s.orders)} pedidos · ${INT.format(s.validItems)} itens válidos`;
+  $('#k-receive').textContent = BRL.format(s.netToReceive);
+  $('#k-receive-foot').innerHTML = s.hubFee ? `Sem hub: <span class="gross">${BRL.format(s.grossToReceive)}</span>` : 'Pendentes + não pagos';
+  $('#k-net').textContent = BRL.format(s.netCommission);
+  $('#k-net-foot').textContent = `Concluída ${BRL.format(s.netCompleted)} · a receber ${BRL.format(s.netToReceive)}`;
+  $('#k-gross').textContent = BRL.format(s.grossCommission);
+  $('#k-gross-foot').textContent = `Concluída ${BRL.format(s.grossCompleted)} · a receber ${BRL.format(s.grossToReceive)}`;
+  $('#k-clicks').textContent = INT.format(s.convertedClicks);
+  $('#k-clicks-foot').textContent = 'Cliques que geraram compra';
+
+  const order = ['PENDING', 'UNPAID', 'COMPLETED', 'CANCELLED'];
+  $('#status-list').innerHTML = order.filter((k) => byStatus[k]).map((k) => {
+    const v = byStatus[k];
+    return `<div class="status-row">
+      <span class="badge b-${k}">${STATUS[k]}</span>
+      <span class="meta">${INT.format(v.items)} itens · ${BRL.format(v.amount)}</span>
+      <span class="amt">${BRL.format(v.netCommission)}${v.commission !== v.netCommission ? `<span class="gross">sem hub ${BRL.format(v.commission)}</span>` : ''}</span>
+    </div>`;
+  }).join('') || '<div class="muted">Sem dados no período.</div>';
+
+  renderHub();
+  renderUtms();
+  drawChart(byDay);
+  renderTable();
+}
+
+const utmChips = (subIds) => subIds.some(Boolean)
+  ? `<div class="utm">${subIds.map((v, i) => v ? `<code data-utm="${esc(v)}" title="sub_id${i + 1} · clique para filtrar"><i>${i + 1}</i>${esc(v)}</code>` : '').join('')}</div>`
+  : '<span class="muted">—</span>';
+
+function renderHub() {
+  const { summary: s, hubs } = state.data;
+  const el = $('#hub');
+  if (!hubs.length) {
+    el.style.display = 'block';
+    el.innerHTML = '<div class="muted">Nenhuma venda deste período está vinculada a um hub (MCN). Você recebe 100% da comissão.</div>';
+    return;
+  }
+  el.style.display = '';
+  const names = hubs.map((h) => h.name).join(', ');
+  const rates = [...new Set(hubs.flatMap((h) => h.feeRates))].join(' / ');
+  const contracts = hubs.map((h) => h.contractId).filter(Boolean).join(', ');
+  const keep = s.grossCommission ? (s.netCommission / s.grossCommission) * 100 : 100;
+  el.innerHTML = `
+    <div class="who">
+      <div class="label">Hub (MCN) vinculado</div>
+      <div class="name">${esc(names)}</div>
+      <span class="rate">Taxa de gestão ${esc(rates)}</span>
+      ${contracts ? `<div class="muted" style="margin-top:6px">Contrato nº ${esc(contracts)}</div>` : ''}
+    </div>
+    <div class="stat gross">
+      <div class="label">Sem o hub você receberia</div>
+      <div class="value">${BRL.format(s.grossCommission)}</div>
+      <div class="foot">a receber: ${BRL.format(s.grossToReceive)}</div>
+    </div>
+    <div class="stat fee">
+      <div class="label">O hub fica com</div>
+      <div class="value">−${BRL.format(s.hubFee)}</div>
+      <div class="foot">a receber: −${BRL.format(s.hubFeeToReceive)}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Com o hub você recebe</div>
+      <div class="value">${BRL.format(s.netCommission)}</div>
+      <div class="bar" title="Você fica com ${keep.toFixed(1)}% da comissão"><span style="width:${keep}%"></span></div>
+      <div class="foot">${keep.toFixed(1).replace('.', ',')}% da comissão bruta</div>
+    </div>`;
+}
+
+function renderUtms() {
+  const q = $('#q').value.trim();
+  $('#utm-rows').innerHTML = state.data.byUtm.map((u) => `
+    <tr data-utm="${esc(u.utm === '(sem UTM)' ? '' : u.utm)}" class="${q && q === u.utm ? 'on' : ''}">
+      <td>${u.subIds.some(Boolean) ? utmChips(u.subIds) : '<span class="muted">(sem UTM)</span>'}</td>
+      <td class="num">${INT.format(u.orders)}</td>
+      <td class="num">${BRL.format(u.amount)}</td>
+      <td class="num">${BRL.format(u.commission)}</td>
+      <td class="num neg">−${BRL.format(u.commission - u.netCommission)}</td>
+      <td class="num"><b>${BRL.format(u.netCommission)}</b></td>
+    </tr>`).join('') || '<tr><td colspan="6" class="empty">Sem dados no período.</td></tr>';
+}
+
+function filterBy(text) {
+  $('#q').value = text;
+  state.page = 0;
+  renderTable();
+  renderUtms();
+  $('#q').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function drawChart(days) {
+  const svg = $('#chart');
+  const W = svg.clientWidth || 600, H = 200, pad = { l: 48, r: 8, t: 8, b: 22 };
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if (!days.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Sem dados</text>`; return; }
+  const max = Math.max(...days.map((d) => d.commission)) || 1;
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const bw = iw / days.length;
+  let out = '';
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + ih - (ih * i) / 4;
+    out += `<line class="grid" x1="${pad.l}" x2="${W - pad.r}" y1="${y}" y2="${y}"/>`;
+    out += `<text x="${pad.l - 6}" y="${y + 3}" text-anchor="end">${(max * i / 4).toLocaleString('pt-BR', { maximumFractionDigits: 0 })}</text>`;
+  }
+  const step = Math.ceil(days.length / Math.max(1, Math.floor(iw / 52)));
+  days.forEach((d, i) => {
+    const h = (d.netCommission / max) * ih;
+    const hg = (d.commission / max) * ih;
+    const x = pad.l + i * bw + Math.min(2, bw * 0.15);
+    const w = Math.max(1, bw - Math.min(4, bw * 0.3));
+    out += `<rect class="bar-gross" rx="2" x="${x}" y="${pad.t + ih - hg}" width="${w}" height="${Math.max(0, hg)}" data-i="${i}"/>`;
+    out += `<rect class="bar" rx="2" x="${x}" y="${pad.t + ih - h}" width="${w}" height="${Math.max(0, h)}" data-i="${i}"/>`;
+    if (i % step === 0) out += `<text x="${pad.l + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${d.date.slice(8, 10)}/${d.date.slice(5, 7)}</text>`;
+  });
+  svg.innerHTML = out;
+  const tip = $('#tip');
+  svg.onmousemove = (e) => {
+    const i = e.target.dataset?.i;
+    if (i == null) { tip.style.display = 'none'; return; }
+    const d = days[i];
+    tip.innerHTML = `<b>${d.date.split('-').reverse().join('/')}</b><br>Com hub: ${BRL.format(d.netCommission)}<br>Sem hub: ${BRL.format(d.commission)}<br>Vendas: ${BRL.format(d.amount)} · ${d.items} itens`;
+    tip.style.display = 'block';
+    tip.style.left = Math.min(e.clientX + 12, window.innerWidth - tip.offsetWidth - 8) + 'px';
+    tip.style.top = e.clientY + 12 + 'px';
+  };
+  svg.onmouseleave = () => (tip.style.display = 'none');
+}
+
+function filtered() {
+  const q = $('#q').value.trim().toLowerCase();
+  const st = $('#f-status').value;
+  let rows = state.data.sales.filter((r) =>
+    (!st || r.status === st) &&
+    (!q || `${r.itemName} ${r.shopName} ${r.orderId} ${r.utmContent} ${r.category}`.toLowerCase().includes(q))
+  );
+  const k = state.sort, dir = state.dir;
+  const val = (r) => (k === 'commissionRate' ? parseFloat(r[k]) || 0 : r[k]);
+  rows.sort((a, b) => {
+    const x = val(a), y = val(b);
+    return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'pt-BR')) * dir;
+  });
+  return rows;
+}
+
+function renderTable() {
+  if (!state.data) return;
+  const rows = filtered();
+  const pages = Math.max(1, Math.ceil(rows.length / state.pageSize));
+  state.page = Math.min(state.page, pages - 1);
+  const slice = rows.slice(state.page * state.pageSize, (state.page + 1) * state.pageSize);
+
+  $('#count').textContent = `${INT.format(rows.length)} itens`;
+  $('#rows').innerHTML = slice.length ? slice.map((r) => `
+    <tr title="${esc(r.notes)}">
+      <td style="white-space:nowrap"><div>${fmtDate(r.purchaseTime)}</div><div class="muted">${esc(r.device)} · ${r.buyerType === 'NEW' ? 'Novo' : 'Existente'}</div></td>
+      <td><div class="prod">
+        <img src="${esc(r.imageUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">
+        <div><div class="name">${esc(r.itemName)}</div><div class="shop" title="${esc(r.category || '')}">${esc(r.shopName)}</div></div>
+      </div></td>
+      <td>${utmChips(r.subIds)}</td>
+      <td style="white-space:nowrap"><div>${esc(r.orderId)}</div><span class="badge b-${r.status}">${STATUS[r.status] || r.status}</span></td>
+      <td class="num">${r.qty}</td>
+      <td class="num">${BRL.format(r.amount)}${r.refundAmount ? `<div class="muted">reemb. ${BRL.format(r.refundAmount)}</div>` : ''}</td>
+      <td class="num">${esc(r.commissionRate)}${parseFloat(r.sellerCommissionRate) ? `<div class="muted">+${esc(r.sellerCommissionRate)} vend.</div>` : ''}</td>
+      <td class="num">${BRL.format(r.commission)}</td>
+      <td class="num">${r.hubFee ? `<span class="neg">−${BRL.format(r.hubFee)}</span><div class="muted" title="${esc(r.hubName)}">${esc(r.hubFeeRate)}</div>` : '<span class="muted">—</span>'}</td>
+      <td class="num"><b>${BRL.format(r.netCommission)}</b></td>
+    </tr>`).join('') : '<tr><td colspan="10" class="empty">Nenhuma venda encontrada.</td></tr>';
+
+  $('#page-info').textContent = `Página ${state.page + 1} de ${pages}`;
+  $('#prev').disabled = state.page === 0;
+  $('#next').disabled = state.page >= pages - 1;
+  document.querySelectorAll('th[data-sort]').forEach((th) => {
+    th.querySelector('.arrow').textContent = th.dataset.sort === state.sort ? (state.dir > 0 ? '▲' : '▼') : '';
+  });
+}
+
+function exportCsv() {
+  if (!state.data) return;
+  const cols = ['purchaseTime', 'orderId', 'conversionId', 'status', 'itemName', 'shopName', 'category', 'qty', 'amount', 'refundAmount', 'commissionRate', 'commission', 'hubName', 'hubFeeRate', 'hubFee', 'netCommission', 'utmContent', 'device', 'buyerType'];
+  const lines = [cols.join(';')].concat(filtered().map((r) => cols.map((c) => {
+    let v = c === 'purchaseTime' ? fmtDate(r[c]) : r[c];
+    if (typeof v === 'number') v = String(v).replace('.', ',');
+    return `"${String(v ?? '').replace(/"/g, '""')}"`;
+  }).join(';')));
+  const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `vendas-shopee-${$('#start').value}_${$('#end').value}.csv` });
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+// Eventos
+$('#presets').addEventListener('click', (e) => {
+  const d = e.target.dataset.days; if (d == null) return;
+  document.querySelectorAll('#presets button').forEach((b) => b.classList.toggle('on', b === e.target));
+  setRange(+d); load();
+});
+['#start', '#end'].forEach((s) => $(s).addEventListener('change', () => document.querySelectorAll('#presets button').forEach((b) => b.classList.remove('on'))));
+$('#refresh').addEventListener('click', () => load(true));
+$('#q').addEventListener('input', () => { state.page = 0; renderTable(); renderUtms(); });
+document.addEventListener('click', (e) => {
+  const chip = e.target.closest('code[data-utm]');
+  if (chip) { e.stopPropagation(); return filterBy(chip.dataset.utm); }
+  const row = e.target.closest('#utm-rows tr[data-utm]');
+  if (row) filterBy($('#q').value === row.dataset.utm ? '' : row.dataset.utm);
+});
+$('#f-status').addEventListener('change', () => { state.page = 0; renderTable(); });
+$('#page-size').addEventListener('change', (e) => { state.pageSize = +e.target.value; state.page = 0; renderTable(); });
+$('#prev').addEventListener('click', () => { state.page--; renderTable(); });
+$('#next').addEventListener('click', () => { state.page++; renderTable(); });
+$('#csv').addEventListener('click', exportCsv);
+document.querySelectorAll('th[data-sort]').forEach((th) => th.addEventListener('click', () => {
+  const k = th.dataset.sort;
+  state.dir = state.sort === k ? -state.dir : (['itemName', 'orderId', 'status', 'utmContent'].includes(k) ? 1 : -1);
+  state.sort = k; renderTable();
+}));
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => state.data && drawChart(state.data.byDay), 150); });
+
+// Contas da API salvas no localStorage: { active: id, accounts: [{ id, name, appId, secret }] }
+const ACCTS_KEY = 'shopee-affiliate-accounts';
+const creds = { appId: '', secret: '' }; // conta ativa (usada no load)
+let accts = { active: null, accounts: [] };
+let editing = null; // id da conta aberta no formulário (null = nova)
+
+function loadAccts() {
+  let v = { active: null, accounts: [] };
+  try {
+    const parsed = JSON.parse(localStorage.getItem(ACCTS_KEY));
+    if (parsed && Array.isArray(parsed.accounts)) v = parsed;
+    // migra o formato antigo (uma única credencial)
+    const old = JSON.parse(localStorage.getItem('shopee-affiliate-creds'));
+    if (old?.appId && old?.secret) {
+      if (!v.accounts.some((a) => a.appId === old.appId)) {
+        const a = { id: newId(), name: '', appId: old.appId, secret: old.secret };
+        v.accounts.push(a);
+        v.active ||= a.id;
+      }
+      localStorage.removeItem('shopee-affiliate-creds');
+    }
+  } catch {}
+  return v;
+}
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+function saveAccts() { try { localStorage.setItem(ACCTS_KEY, JSON.stringify(accts)); } catch {} }
+const acctLabel = (a) => a.name || `App ${a.appId}`;
+const activeAcct = () => accts.accounts.find((a) => a.id === accts.active) || null;
+
+function useAccount(id, reload = true) {
+  accts.active = id;
+  saveAccts();
+  const a = activeAcct();
+  creds.appId = a?.appId || '';
+  creds.secret = a?.secret || '';
+  renderAccts();
+  if (reload) load();
+}
+
+function fillForm(id) {
+  editing = id;
+  const a = accts.accounts.find((x) => x.id === id);
+  $('#c-name').value = a?.name || '';
+  $('#c-app').value = a?.appId || '';
+  $('#c-secret').value = a?.secret || '';
+  $('#c-delete').hidden = !a;
+  renderAccts();
+}
+
+function renderAccts() {
+  const a = activeAcct();
+  $('#creds-toggle').classList.toggle('set', !!a);
+  $('#creds-toggle').lastChild.textContent = a ? acctLabel(a) : 'Credenciais da API';
+  $('#creds-toggle').title = a ? `Usando App ID ${a.appId} · clique para gerenciar contas` : 'Sem credenciais: modo demonstração';
+
+  $('#accts').innerHTML = accts.accounts.map((x) =>
+    `<button type="button" role="tab" data-id="${esc(x.id)}" class="${x.id === editing ? 'on' : ''}" aria-selected="${x.id === editing}">${x.id === accts.active ? '● ' : ''}${esc(acctLabel(x))}</button>`
+  ).join('') + `<button type="button" class="add ${editing ? '' : 'on'}" data-id="">+ Nova conta</button>`;
+
+  const sw = $('#acct-switch');
+  sw.hidden = accts.accounts.length < 2;
+  sw.innerHTML = accts.accounts.map((x) => `<option value="${esc(x.id)}" ${x.id === accts.active ? 'selected' : ''}>${esc(acctLabel(x))}</option>`).join('')
+    + `<option value="" ${a ? '' : 'selected'}>Demonstração</option>`;
+}
+
+function showCreds(open) {
+  $('#creds').hidden = !open;
+  $('#creds-toggle').setAttribute('aria-expanded', String(open));
+  if (open) { fillForm(accts.active); ($('#c-app').value ? $('#c-secret') : $('#c-app')).focus(); }
+}
+
+$('#creds-toggle').addEventListener('click', () => showCreds($('#creds').hidden));
+$('#acct-switch').addEventListener('change', (e) => { useAccount(e.target.value || null); if (!$('#creds').hidden) fillForm(accts.active); });
+$('#accts').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-id]'); if (!b) return;
+  fillForm(b.dataset.id || null);
+  (b.dataset.id ? $('#c-secret') : $('#c-name')).focus();
+});
+$('#c-show').addEventListener('click', () => {
+  const i = $('#c-secret'), show = i.type === 'password';
+  i.type = show ? 'text' : 'password';
+  $('#c-show').textContent = show ? 'Ocultar' : 'Mostrar';
+});
+$('#creds-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const data = { name: $('#c-name').value.trim(), appId: $('#c-app').value.trim(), secret: $('#c-secret').value.trim() };
+  if (!data.appId || !data.secret) { $('#c-hint').textContent = 'Preencha o App ID e o Secret.'; return; }
+  $('#c-hint').textContent = 'As contas ficam salvas no localStorage deste navegador.';
+  let a = accts.accounts.find((x) => x.id === editing);
+  if (a) Object.assign(a, data);
+  else accts.accounts.push(a = { id: newId(), ...data });
+  showCreds(false);
+  useAccount(a.id);
+});
+$('#c-delete').addEventListener('click', () => {
+  const a = accts.accounts.find((x) => x.id === editing);
+  if (!a || !confirm(`Excluir a conta "${acctLabel(a)}" deste navegador?`)) return;
+  accts.accounts = accts.accounts.filter((x) => x.id !== a.id);
+  const wasActive = accts.active === a.id;
+  if (wasActive) useAccount(accts.accounts[0]?.id || null);
+  else saveAccts();
+  fillForm(accts.active);
+});
+
+accts = loadAccts();
+useAccount(accts.active, false);
+if (!accts.accounts.length) showCreds(true);
+
+setRange(30);
+load();
+</script>
+</body>
+</html>
