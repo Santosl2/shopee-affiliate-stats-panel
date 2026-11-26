@@ -1,0 +1,13 @@
+version: "3.8"
+
+services:
+  shopee-affiliate-stats:
+    build: .
+    image: shopee-affiliate-stats
+    container_name: shopee-affiliate-stats
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: 3000
+    ports:
+      - "3232:3000"
