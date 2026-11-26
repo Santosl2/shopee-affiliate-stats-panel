@@ -206,6 +206,7 @@
     <div class="controls">
       <div class="chips" id="presets">
         <button data-days="0">Hoje</button>
+        <button data-days="0" data-offset="1">Ontem</button>
         <button data-days="7">7d</button>
         <button data-days="30" class="on">30d</button>
         <button data-days="90">90d</button>
@@ -369,9 +370,10 @@ const ymd = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOSt
 
 const state = { data: null, sort: 'purchaseTime', dir: -1, page: 0, pageSize: 50 };
 
-function setRange(days) {
-  const end = new Date();
-  const start = new Date(); start.setDate(end.getDate() - days);
+// offset = quantos dias atrás termina o período (1 = ontem)
+function setRange(days, offset = 0) {
+  const end = new Date(); end.setDate(end.getDate() - offset);
+  const start = new Date(end); start.setDate(end.getDate() - days);
   $('#start').value = ymd(start);
   $('#end').value = ymd(end);
 }
@@ -596,7 +598,7 @@ function exportCsv() {
 $('#presets').addEventListener('click', (e) => {
   const d = e.target.dataset.days; if (d == null) return;
   document.querySelectorAll('#presets button').forEach((b) => b.classList.toggle('on', b === e.target));
-  setRange(+d); load();
+  setRange(+d, +(e.target.dataset.offset || 0)); load();
 });
 ['#start', '#end'].forEach((s) => $(s).addEventListener('change', () => document.querySelectorAll('#presets button').forEach((b) => b.classList.remove('on'))));
 $('#refresh').addEventListener('click', () => load(true));
