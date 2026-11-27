@@ -1,3 +1,5 @@
+<img width="1353" height="1301" alt="image" src="https://github.com/user-attachments/assets/be3a504c-e425-420f-bcd5-4c5d9862474d" />
+
 # Painel Shopee Afiliados
 
 Painel (Node/Express + HTML) com total de vendas, comissões a receber, cliques convertidos e listagem de vendas, usando o `conversionReport` da Open API de afiliados da Shopee.
