@@ -96,6 +96,15 @@
   .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin: -4px 0 8px; }
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--accent); margin-right: 5px; vertical-align: -1px; }
   .legend i.g { opacity: .22; }
+  .legend i.s { background: none; border-top: 2px solid var(--info); height: 0; border-radius: 0; vertical-align: 3px; }
+  .legend [hidden] { display: none; }
+  #chart .spend { fill: none; stroke: var(--info); stroke-width: 2; stroke-linejoin: round; pointer-events: none; }
+  #chart .spend-dot { fill: var(--info); pointer-events: none; }
+  .ads-title { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin: 4px 0 10px; }
+  .ads-title h2 { font-size: 14px; margin: 0; font-weight: 600; }
+  .ads-wrap[hidden] { display: none; }
+  .kpi.good .value { color: var(--ok); }
+  .kpi.bad .value { color: var(--bad); }
   .kpi .gross { color: var(--ok); font-weight: 600; }
   .status-row .gross { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
   #chart .bar:hover { opacity: .8; }
@@ -163,7 +172,7 @@
   .creds { padding: 16px 18px; margin-bottom: 16px; }
   .creds[hidden] { display: none; }
   .creds h2 { font-size: 14px; margin: 0 0 4px; font-weight: 600; }
-  .creds form { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 10px 12px; align-items: end; margin-top: 12px; }
+  .creds form { display: grid; grid-template-columns: 1fr 1fr 1.4fr 1fr; gap: 10px 12px; align-items: end; margin-top: 12px; }
   .creds .accts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
   .creds .accts button { height: 32px; padding: 4px 12px; font-size: 13px; }
   .creds .accts button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
@@ -179,6 +188,7 @@
   .creds .opts label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
   .creds button.link { background: none; border: 0; color: var(--bad); padding: 0 8px; font-size: 13px; }
   .creds .actions { align-items: center; }
+  @media (max-width: 960px) { .creds form { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 720px) { .creds form { grid-template-columns: 1fr; } }
 
   @media (max-width: 960px) {
@@ -206,11 +216,11 @@
     </div>
     <div class="controls">
       <div class="chips" id="presets">
-        <button data-days="0">Hoje</button>
-        <button data-days="0" data-offset="1">Ontem</button>
-        <button data-days="7">7d</button>
-        <button data-days="30" class="on">30d</button>
-        <button data-days="90">90d</button>
+        <button data-range="hoje">Hoje</button>
+        <button data-range="ontem">Ontem</button>
+        <button data-range="7d">7d</button>
+        <button data-range="30d" class="on">30d</button>
+        <button data-range="90d">90d</button>
       </div>
       <input type="date" id="start" aria-label="Data inicial" />
       <input type="date" id="end" aria-label="Data final" />
@@ -222,7 +232,7 @@
 
   <section class="card creds" id="creds" hidden>
     <h2>Credenciais da Open API</h2>
-    <div class="muted">Pegue o App ID e o Secret em <a href="https://affiliate.shopee.com.br/open_api" target="_blank" rel="noopener">affiliate.shopee.com.br/open_api</a>. Elas ficam só neste navegador e são enviadas apenas ao servidor local.</div>
+    <div class="muted">Pegue o App ID e o Secret em <a href="https://affiliate.shopee.com.br/open_api" target="_blank" rel="noopener">affiliate.shopee.com.br/open_api</a>. O ADS Account ID é o ID da conta de anúncios no Gerenciador de Negócios da Meta (usado para puxar o investimento). Elas ficam só neste navegador e são enviadas apenas ao servidor local.</div>
     <div class="accts" id="accts" role="tablist" aria-label="Contas salvas"></div>
     <form id="creds-form" autocomplete="off">
       <label class="f">Nome da conta
@@ -236,6 +246,9 @@
           <input id="c-secret" type="password" placeholder="Secret da API" spellcheck="false" />
           <button type="button" id="c-show" aria-label="Mostrar secret">Mostrar</button>
         </span>
+      </label>
+      <label class="f">ADS Account ID (Meta)
+        <input id="c-ads" placeholder="ex.: act_1234567890 (opcional)" spellcheck="false" />
       </label>
       <div class="opts">
         <span class="muted" id="c-hint">As contas ficam salvas no localStorage deste navegador.</span>
@@ -278,12 +291,43 @@
       </div>
     </section>
 
+    <div class="ads-wrap" id="ads" hidden>
+      <div class="ads-title"><h2>Meta Ads</h2><span class="muted" id="ads-sub"></span></div>
+      <section class="kpis">
+        <div class="card kpi">
+          <div class="label">Investimento</div>
+          <div class="value" id="a-spend">—</div>
+          <div class="foot" id="a-spend-foot">&nbsp;</div>
+        </div>
+        <div class="card kpi" id="a-profit-card">
+          <div class="label">Lucro (com hub)</div>
+          <div class="value" id="a-profit">—</div>
+          <div class="foot" id="a-profit-foot">&nbsp;</div>
+        </div>
+        <div class="card kpi" id="a-roas-card">
+          <div class="label">ROAS</div>
+          <div class="value" id="a-roas">—</div>
+          <div class="foot" id="a-roas-foot">&nbsp;</div>
+        </div>
+        <div class="card kpi" id="a-roi-card">
+          <div class="label">ROI</div>
+          <div class="value" id="a-roi">—</div>
+          <div class="foot" id="a-roi-foot">&nbsp;</div>
+        </div>
+        <div class="card kpi">
+          <div class="label">CPA</div>
+          <div class="value" id="a-cpa">—</div>
+          <div class="foot" id="a-cpa-foot">&nbsp;</div>
+        </div>
+      </section>
+    </div>
+
     <section class="card hub" id="hub"></section>
 
     <section class="grid2">
       <div class="card panel">
         <h2>Comissão por dia <small>só pendentes e concluídas</small></h2>
-        <div class="legend"><span><i></i>Com hub (você recebe)</span><span><i class="g"></i>Sem hub</span></div>
+        <div class="legend"><span><i></i>Com hub (você recebe)</span><span><i class="g"></i>Sem hub</span><span id="legend-spend" hidden><i class="s"></i>Investimento Meta</span></div>
         <svg id="chart" role="img" aria-label="Comissão líquida por dia"></svg>
       </div>
       <div class="card panel">
@@ -372,22 +416,38 @@ const ymd = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOSt
 
 const state = { data: null, sort: 'purchaseTime', dir: -1, page: 0, pageSize: 50 };
 
-// offset = quantos dias atrás termina o período (1 = ontem)
+// Períodos rápidos: [dias, offset] — offset = quantos dias atrás termina o período (1 = ontem)
+const RANGES = { hoje: [0, 0], ontem: [0, 1], '7d': [7, 0], '30d': [30, 0], '90d': [90, 0] };
 function setRange(days, offset = 0) {
   const end = new Date(); end.setDate(end.getDate() - offset);
   const start = new Date(end); start.setDate(end.getDate() - days);
   $('#start').value = ymd(start);
   $('#end').value = ymd(end);
 }
+const markPreset = (key) => document.querySelectorAll('#presets button').forEach((b) => b.classList.toggle('on', b.dataset.range === key));
+function applyRange(key) { setRange(...RANGES[key]); markPreset(key); }
+
+// Conta e período ficam na URL (cada aba tem os seus; recarregar não troca de cliente)
+// ?account=<id>|demo & range=30d   ou   ?account=<id> & start=YYYY-MM-DD & end=YYYY-MM-DD
+function syncUrl() {
+  const p = new URLSearchParams(location.search);
+  p.set('account', activeAcct()?.id || 'demo');
+  const preset = document.querySelector('#presets button.on')?.dataset.range;
+  if (preset) { p.set('range', preset); p.delete('start'); p.delete('end'); }
+  else { p.delete('range'); p.set('start', $('#start').value); p.set('end', $('#end').value); }
+  history.replaceState(null, '', `${location.pathname}?${p}${location.hash}`);
+}
 
 async function load(refresh = false) {
   const start = $('#start').value, end = $('#end').value;
+  syncUrl();
   $('#main').classList.add('loading');
   $('#refresh').disabled = true;
   $('#refresh').textContent = 'Carregando…';
   $('#banner').innerHTML = '';
   try {
     const headers = creds.appId && creds.secret ? { 'X-Shopee-App-Id': creds.appId, 'X-Shopee-Secret': creds.secret } : {};
+    if (headers['X-Shopee-App-Id'] && creds.adsAccountId) headers['X-Meta-Ad-Account-Id'] = creds.adsAccountId;
     const res = await fetch(`/api/report?start=${start}&end=${end}${refresh ? '&refresh=1' : ''}`, { headers });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
@@ -427,6 +487,7 @@ function render() {
     </div>`;
   }).join('') || '<div class="muted">Sem dados no período.</div>';
 
+  renderAds();
   renderHub();
   renderUtms();
   drawChart(byDay);
@@ -436,6 +497,41 @@ function render() {
 const utmChips = (subIds) => subIds.some(Boolean)
   ? `<div class="utm">${subIds.map((v, i) => v ? `<code data-utm="${esc(v)}" title="sub_id${i + 1} · clique para filtrar"><i>${i + 1}</i>${esc(v)}</code>` : '').join('')}</div>`
   : '<span class="muted">—</span>';
+
+const PCT = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
+const x2 = (v) => (v == null ? '—' : `${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`);
+
+function renderAds() {
+  const a = state.data.ads, el = $('#ads');
+  $('#legend-spend').hidden = !a || !!a.error;
+  if (!a) { el.hidden = true; return; }
+  if (a.error) {
+    el.hidden = true;
+    $('#banner').innerHTML += `<div class="banner err">Meta Ads (act_${esc(a.adAccountId)}): ${esc(a.error)}</div>`;
+    return;
+  }
+  el.hidden = false;
+  const s = state.data.summary;
+  // A comissão é em BRL; se a conta de anúncios usar outra moeda, as razões não batem
+  const cur = a.currency || 'BRL';
+  const money = (v) => (v == null ? '—' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: cur }).format(v));
+  $('#ads-sub').textContent = `act_${a.adAccountId}${cur !== 'BRL' ? ` · atenção: conta em ${cur}, comissões em BRL` : ''}`;
+  const tone = (id, v) => { $(id).classList.toggle('good', v != null && v > 0); $(id).classList.toggle('bad', v != null && v < 0); };
+
+  $('#a-spend').textContent = money(a.spend);
+  $('#a-spend-foot').textContent = `${INT.format(a.linkClicks)} cliques no link · CPC ${money(a.cpc)}`;
+  $('#a-profit').textContent = money(a.profit);
+  $('#a-profit-foot').innerHTML = s.hubFee ? `Sem hub: <span class="gross">${money(a.profitGross)}</span>` : 'Comissão − investimento';
+  tone('#a-profit-card', a.profit);
+  $('#a-roas').textContent = x2(a.roas);
+  $('#a-roas-foot').textContent = a.spend ? `Comissão ÷ investimento · vendas ${x2(a.salesRoas)}` : 'Sem investimento no período';
+  tone('#a-roas-card', a.roas == null ? null : a.roas - 1);
+  $('#a-roi').textContent = a.roi == null ? '—' : PCT.format(a.roi);
+  $('#a-roi-foot').textContent = '(Comissão − investimento) ÷ investimento';
+  tone('#a-roi-card', a.roi);
+  $('#a-cpa').textContent = money(a.cpa);
+  $('#a-cpa-foot').textContent = `${INT.format(s.orders)} pedidos${a.conversionRate != null ? ` · conversão ${PCT.format(a.conversionRate)} dos cliques` : ''}`;
+}
 
 function renderHub() {
   const { summary: s, hubs } = state.data;
@@ -501,7 +597,8 @@ function drawChart(days) {
   const W = svg.clientWidth || 600, H = 200, pad = { l: 48, r: 8, t: 8, b: 22 };
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   if (!days.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Sem dados</text>`; return; }
-  const max = Math.max(...days.map((d) => d.commission)) || 1;
+  const hasSpend = days.some((d) => d.spend);
+  const max = Math.max(...days.map((d) => Math.max(d.commission, d.spend || 0))) || 1;
   const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const bw = iw / days.length;
   let out = '';
@@ -520,13 +617,18 @@ function drawChart(days) {
     out += `<rect class="bar" rx="2" x="${x}" y="${pad.t + ih - h}" width="${w}" height="${Math.max(0, h)}" data-i="${i}"/>`;
     if (i % step === 0) out += `<text x="${pad.l + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${d.date.slice(8, 10)}/${d.date.slice(5, 7)}</text>`;
   });
+  if (hasSpend) {
+    const pts = days.map((d, i) => `${pad.l + i * bw + bw / 2},${pad.t + ih - ((d.spend || 0) / max) * ih}`);
+    out += `<polyline class="spend" points="${pts.join(' ')}"/>`;
+    if (days.length <= 45) out += pts.map((p) => { const [cx, cy] = p.split(','); return `<circle class="spend-dot" cx="${cx}" cy="${cy}" r="2.5"/>`; }).join('');
+  }
   svg.innerHTML = out;
   const tip = $('#tip');
   svg.onmousemove = (e) => {
     const i = e.target.dataset?.i;
     if (i == null) { tip.style.display = 'none'; return; }
     const d = days[i];
-    tip.innerHTML = `<b>${d.date.split('-').reverse().join('/')}</b><br>Com hub: ${BRL.format(d.netCommission)}<br>Sem hub: ${BRL.format(d.commission)}<br>Vendas: ${BRL.format(d.amount)} · ${d.items} itens`;
+    tip.innerHTML = `<b>${d.date.split('-').reverse().join('/')}</b><br>Com hub: ${BRL.format(d.netCommission)}<br>Sem hub: ${BRL.format(d.commission)}<br>Vendas: ${BRL.format(d.amount)} · ${d.items} itens${hasSpend ? `<br>Investimento: ${BRL.format(d.spend || 0)}<br>Lucro: ${BRL.format(d.netCommission - (d.spend || 0))}` : ''}`;
     tip.style.display = 'block';
     tip.style.left = Math.min(e.clientX + 12, window.innerWidth - tip.offsetWidth - 8) + 'px';
     tip.style.top = e.clientY + 12 + 'px';
@@ -598,9 +700,8 @@ function exportCsv() {
 
 // Eventos
 $('#presets').addEventListener('click', (e) => {
-  const d = e.target.dataset.days; if (d == null) return;
-  document.querySelectorAll('#presets button').forEach((b) => b.classList.toggle('on', b === e.target));
-  setRange(+d, +(e.target.dataset.offset || 0)); load();
+  const key = e.target.dataset.range; if (!RANGES[key]) return;
+  applyRange(key); load();
 });
 ['#start', '#end'].forEach((s) => $(s).addEventListener('change', () => document.querySelectorAll('#presets button').forEach((b) => b.classList.remove('on'))));
 $('#refresh').addEventListener('click', () => load(true));
@@ -623,9 +724,11 @@ document.querySelectorAll('th[data-sort]').forEach((th) => th.addEventListener('
 }));
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => state.data && drawChart(state.data.byDay), 150); });
 
-// Contas da API salvas no localStorage: { active: id, accounts: [{ id, name, appId, secret }] }
+// Contas da API salvas no localStorage: { active: id, accounts: [{ id, name, appId, secret, adsAccountId }] }
+// `active` no localStorage é só a última conta usada (padrão para abas novas);
+// a conta de cada aba vem do ?account= da URL.
 const ACCTS_KEY = 'shopee-affiliate-accounts';
-const creds = { appId: '', secret: '' }; // conta ativa (usada no load)
+const creds = { appId: '', secret: '', adsAccountId: '' }; // conta ativa (usada no load)
 let accts = { active: null, accounts: [] };
 let editing = null; // id da conta aberta no formulário (null = nova)
 
@@ -649,15 +752,23 @@ function loadAccts() {
 }
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 function saveAccts() { try { localStorage.setItem(ACCTS_KEY, JSON.stringify(accts)); } catch {} }
+// Grava só a última conta usada, sem sobrescrever a lista (que pode ter mudado em outra aba)
+function rememberActive(id) {
+  try {
+    const v = JSON.parse(localStorage.getItem(ACCTS_KEY)) || { accounts: accts.accounts };
+    localStorage.setItem(ACCTS_KEY, JSON.stringify({ ...v, active: id }));
+  } catch {}
+}
 const acctLabel = (a) => a.name || `App ${a.appId}`;
 const activeAcct = () => accts.accounts.find((a) => a.id === accts.active) || null;
 
 function useAccount(id, reload = true) {
   accts.active = id;
-  saveAccts();
+  rememberActive(id);
   const a = activeAcct();
   creds.appId = a?.appId || '';
   creds.secret = a?.secret || '';
+  creds.adsAccountId = a?.adsAccountId || '';
   renderAccts();
   if (reload) load();
 }
@@ -668,6 +779,7 @@ function fillForm(id) {
   $('#c-name').value = a?.name || '';
   $('#c-app').value = a?.appId || '';
   $('#c-secret').value = a?.secret || '';
+  $('#c-ads').value = a?.adsAccountId ? `act_${a.adsAccountId}` : '';
   $('#c-delete').hidden = !a;
   renderAccts();
 }
@@ -708,12 +820,16 @@ $('#c-show').addEventListener('click', () => {
 });
 $('#creds-form').addEventListener('submit', (e) => {
   e.preventDefault();
-  const data = { name: $('#c-name').value.trim(), appId: $('#c-app').value.trim(), secret: $('#c-secret').value.trim() };
+  // Aceita "act_123" ou "123"; guarda só os dígitos
+  const ads = $('#c-ads').value.trim().replace(/^act_/i, '');
+  const data = { name: $('#c-name').value.trim(), appId: $('#c-app').value.trim(), secret: $('#c-secret').value.trim(), adsAccountId: ads };
   if (!data.appId || !data.secret) { $('#c-hint').textContent = 'Preencha o App ID e o Secret.'; return; }
+  if (ads && !/^\d+$/.test(ads)) { $('#c-hint').textContent = 'ADS Account ID inválido: use só os números (ou act_ + números).'; return; }
   $('#c-hint').textContent = 'As contas ficam salvas no localStorage deste navegador.';
   let a = accts.accounts.find((x) => x.id === editing);
   if (a) Object.assign(a, data);
   else accts.accounts.push(a = { id: newId(), ...data });
+  saveAccts();
   showCreds(false);
   useAccount(a.id);
 });
@@ -722,16 +838,25 @@ $('#c-delete').addEventListener('click', () => {
   if (!a || !confirm(`Excluir a conta "${acctLabel(a)}" deste navegador?`)) return;
   accts.accounts = accts.accounts.filter((x) => x.id !== a.id);
   const wasActive = accts.active === a.id;
+  saveAccts();
   if (wasActive) useAccount(accts.accounts[0]?.id || null);
-  else saveAccts();
   fillForm(accts.active);
 });
 
+const params = new URLSearchParams(location.search);
 accts = loadAccts();
-useAccount(accts.active, false);
+const urlAcct = params.get('account');
+const initialAcct = urlAcct === 'demo' ? null
+  : accts.accounts.some((a) => a.id === urlAcct) ? urlAcct
+  : accts.active; // sem ?account= (ou conta excluída): usa a última conta usada
+useAccount(initialAcct, false);
 if (!accts.accounts.length) showCreds(true);
 
-setRange(30);
+const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
+if (RANGES[params.get('range')]) applyRange(params.get('range'));
+else if (isDate(params.get('start')) && isDate(params.get('end'))) {
+  $('#start').value = params.get('start'); $('#end').value = params.get('end'); markPreset(null);
+} else applyRange('30d');
 load();
 </script>
 </body>

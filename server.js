@@ -8,6 +8,12 @@ const ENDPOINT = process.env.SHOPEE_ENDPOINT || 'https://open-api.affiliate.shop
 // As credenciais (App ID / Secret) vêm do navegador, nos headers de cada requisição.
 // Sem credenciais, o painel usa o response.json (modo demonstração).
 
+// Meta Ads (Graph API): token único da BM, vindo do .env.
+// O ID da conta de anúncios vem do navegador (header X-Meta-Ad-Account-Id), por conta salva.
+const META_TOKEN = (process.env.META_ACCESS_TOKEN || '').trim();
+const META_API_VERSION = process.env.META_API_VERSION || 'v23.0';
+const META_APP_SECRET = (process.env.META_APP_SECRET || '').trim(); // opcional: envia appsecret_proof
+
 const PAGE_LIMIT = 500; // máximo permitido pela API
 const MAX_PAGES = 200; // trava de segurança (100k conversões)
 const CACHE_TTL_MS = 5 * 60 * 1000;
@@ -90,6 +96,81 @@ async function fetchConversions(startTs, endTs, creds) {
     scrollId = report.pageInfo.scrollId; // válido por ~30s, por isso buscamos em sequência
   }
   return nodes;
+}
+
+/* ------------------------------------------------------------------ */
+/* Cliente da Graph API (Meta Ads)                                      */
+/* ------------------------------------------------------------------ */
+
+// Investimento diário da conta de anúncios no período (datas no fuso da conta de anúncios)
+async function fetchMetaInsights(adAccountId, since, until) {
+  const params = new URLSearchParams({
+    fields: 'spend,impressions,clicks,inline_link_clicks,account_currency',
+    time_range: JSON.stringify({ since, until }),
+    time_increment: '1',
+    level: 'account',
+    limit: '500',
+  });
+  if (META_APP_SECRET) {
+    params.set('appsecret_proof', crypto.createHmac('sha256', META_APP_SECRET).update(META_TOKEN).digest('hex'));
+  }
+
+  const rows = [];
+  let url = `https://graph.facebook.com/${META_API_VERSION}/act_${adAccountId}/insights?${params}`;
+  for (let page = 0; url && page < 50; page++) {
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${META_TOKEN}` } });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json || json.error) {
+      const e = json?.error;
+      const code = e?.code ? ` [${e.code}]` : '';
+      throw new Error(`Erro da API Meta${code}: ${e?.error_user_msg || e?.message || `HTTP ${res.status}`}`);
+    }
+    rows.push(...(json.data || []));
+    url = json.paging?.next || null;
+  }
+
+  // Dias sem veiculação não vêm na resposta
+  const byDay = rows.map((r) => ({ date: r.date_start, spend: num(r.spend) }));
+  const total = (k) => rows.reduce((a, r) => a + num(r[k]), 0);
+  return {
+    adAccountId,
+    currency: rows[0]?.account_currency || null,
+    spend: round(total('spend')),
+    impressions: total('impressions'),
+    clicks: total('clicks'),
+    linkClicks: total('inline_link_clicks'),
+    byDay,
+  };
+}
+
+// Receita do afiliado = comissão (com hub, só pendentes + concluídas)
+function adsMetrics(ads, s) {
+  const spend = ads.spend;
+  const div = (a, b) => (b ? a / b : null);
+  return {
+    ...ads,
+    revenue: s.netCommission,
+    profit: round(s.netCommission - spend),
+    profitGross: round(s.grossCommission - spend), // se não houvesse hub
+    roas: div(s.netCommission, spend),
+    roasGross: div(s.grossCommission, spend),
+    roi: div(s.netCommission - spend, spend),
+    salesRoas: div(s.totalSales, spend), // vendas geradas na Shopee por real investido
+    cpa: div(spend, s.orders),
+    cpc: div(spend, ads.linkClicks),
+    conversionRate: div(s.convertedClicks, ads.linkClicks),
+  };
+}
+
+// Junta o investimento diário ao byDay (inclui dias com gasto e sem venda)
+function mergeSpendByDay(byDay, adsDays) {
+  const map = new Map(byDay.map((d) => [d.date, { ...d, spend: 0 }]));
+  for (const { date, spend } of adsDays) {
+    const d = map.get(date) || { date, amount: 0, commission: 0, netCommission: 0, items: 0, spend: 0 };
+    d.spend = round(d.spend + spend);
+    map.set(date, d);
+  }
+  return [...map.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 function loadDemoNodes(startTs, endTs) {
@@ -280,17 +361,39 @@ app.get('/api/report', async (req, res) => {
   const secret = String(req.get('x-shopee-secret') || '').trim();
   const demo = !appId || !secret;
   const credKey = demo ? 'demo' : crypto.createHash('sha256').update(`${appId}:${secret}`).digest('hex');
+  const adAccountId = demo ? '' : String(req.get('x-meta-ad-account-id') || '').trim().replace(/^act_/i, '');
+  if (adAccountId && !/^\d+$/.test(adAccountId)) {
+    return res.status(400).json({ error: 'ADS Account ID inválido.' });
+  }
 
-  const key = `${credKey}-${startTs}-${endTs}`;
+  const key = `${credKey}-${adAccountId}-${startTs}-${endTs}`;
   const hit = cache.get(key);
   if (hit && req.query.refresh !== '1' && Date.now() - hit.at < CACHE_TTL_MS) {
     return res.json({ ...hit.data, cached: true });
   }
 
   try {
+    // Shopee e Meta em paralelo; erro na Meta não derruba o relatório da Shopee
+    const adsPromise = !adAccountId ? null
+      : !META_TOKEN ? Promise.reject(new Error('META_ACCESS_TOKEN não configurado no .env do servidor.'))
+      : fetchMetaInsights(adAccountId, req.query.start, req.query.end);
+    adsPromise?.catch(() => {}); // evita unhandled rejection enquanto a Shopee carrega
     const nodes = demo ? loadDemoNodes(startTs, endTs) : await fetchConversions(startTs, endTs, { appId, secret });
-    const data = { demo, generatedAt: new Date().toISOString(), ...buildReport(nodes) };
-    cache.set(key, { at: Date.now(), data });
+    const report = buildReport(nodes);
+
+    let ads = null;
+    if (adsPromise) {
+      try {
+        const insights = await adsPromise;
+        ads = adsMetrics(insights, report.summary);
+        report.byDay = mergeSpendByDay(report.byDay, insights.byDay);
+      } catch (err) {
+        console.error(err);
+        ads = { adAccountId, error: err.message };
+      }
+    }
+    const data = { demo, generatedAt: new Date().toISOString(), ...report, ads };
+    if (!ads?.error) cache.set(key, { at: Date.now(), data }); // não guarda falha da Meta
     res.json(data);
   } catch (err) {
     console.error(err);
